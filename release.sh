@@ -122,3 +122,5 @@ echo "✓ dist/appcast.xml"
 echo
 echo "Publish (the app's feed URL is releases/latest/download/appcast.xml, so upload both files):"
 echo "  gh release create v$VERSION $OUT dist/appcast.xml --target $(git rev-parse HEAD) --title \"Quantum Guard $VERSION\""
+echo "Then update the Homebrew cask:"
+echo "  scripts/update-cask.sh $VERSION"

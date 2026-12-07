@@ -12,6 +12,12 @@ Download the latest `Quantum-Guard-<version>.dmg` from [Releases](https://github
 open it and drag Quantum Guard into Applications. Needs macOS 15 or later; some checks need macOS 26.
 It's signed and notarized, and checks for updates once a day.
 
+Or with Homebrew, which also puts `qguard` on your PATH:
+
+```sh
+brew install --cask gabeperez/tap/quantum-guard
+```
+
 On first launch, a setup guide scans your Mac and shows each fix before applying it.
 
 <p align="center"><img src="docs/assets/onboarding.png" width="640" alt="The setup guide's welcome screen"></p>
@@ -60,6 +66,7 @@ NOTARY_PROFILE=<keychain profile> ./release.sh                            # → 
 NOTARY_KEY=<AuthKey.p8> NOTARY_KEY_ID=<id> NOTARY_ISSUER=<uuid> ./release.sh   # App Store Connect API key, no keychain
 SKIP_NOTARIZE=1 ./release.sh                                              # signed only, to check the layout
 gh release create v<version> dist/Quantum-Guard-<version>.dmg dist/appcast.xml
+scripts/update-cask.sh <version>                                         # points the Homebrew cask at it
 ```
 
 Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Info.plist` first. Always upload `appcast.xml`
