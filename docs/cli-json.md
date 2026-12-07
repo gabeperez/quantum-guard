@@ -47,7 +47,7 @@ The CLI ships inside the app at `Quantum Guard.app/Contents/Helpers/qguard`.
 
 `hosts[].firstAlgorithm` is the algorithm ssh would offer first according to the resolved config (`ssh -G`), not a live connection result; `host` can be `All hosts (*)`. Live results come from `qguard verify`.
 
-Keys are sorted alphabetically in the real output. Optional keys (`fixNote`, `setup`) are left out when empty.
+Keys are sorted alphabetically in the real output. Optional keys (`fixNote`, `setup`, `links`) are left out when empty. `links[]` pairs a `details` line with a vendor page (`detail`, `url`); nothing is fetched.
 
 ### `status` and `worst`
 

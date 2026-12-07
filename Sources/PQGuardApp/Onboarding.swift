@@ -425,7 +425,7 @@ struct WelcomeStep: View {
             )
             VStack(alignment: .leading, spacing: 16) {
                 Promise(icon: "magnifyingglass", title: "Find the gaps",
-                        text: "Checks SSH, curl, git, this Mac's SSH server, Apple TLS and your browsers.")
+                        text: "Checks SSH, curl, git, this Mac's SSH server, Apple TLS, your browsers and desktop apps.")
                 Promise(icon: "doc.text.magnifyingglass", title: "Show every change first",
                         text: "See the exact lines first. Nothing changes without your OK.")
                 Promise(icon: "arrow.uturn.backward", title: "Keep it reversible",

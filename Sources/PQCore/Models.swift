@@ -93,6 +93,15 @@ public struct CheckResult: Codable, Sendable, Identifiable {
     /// Quantum Guard has a recorded change for this rule that can be undone.
     public var canUndo: Bool = false
     public var setup: SetupAction?
+    /// Pages the user can open from a details line. Nothing is fetched until they click.
+    public var links: [InfoLink]?
+}
+
+/// A "Learn more" page for one line of `CheckResult.details`.
+public struct InfoLink: Codable, Sendable, Hashable {
+    /// The details line the link belongs to.
+    public var detail: String
+    public var url: String
 }
 
 public struct PlanStep: Codable, Sendable, Identifiable {

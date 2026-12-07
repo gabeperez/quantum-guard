@@ -25,6 +25,9 @@ public struct RuleSpec: Codable, Sendable {
     public var chromiumPolicyRemovedMajor: Int?
     /// First Firefox major version that offers ML-KEM by default.
     public var firefoxPQMajor: Int?
+    /// Vendor security pages by bundle ID, for apps that handle their own connections.
+    /// Opened only when the user clicks Learn more.
+    public var vendorLinks: [String: String]?
 }
 
 public struct RuleCatalog: Codable, Sendable {
@@ -42,7 +45,7 @@ public struct RuleCatalog: Codable, Sendable {
     static let bundledJSON = #"""
     {
       "version": 1,
-      "updated": "2026-12-03",
+      "updated": "2026-12-07",
       "rules": [
         {
           "id": "ssh-kex",
@@ -104,6 +107,17 @@ public struct RuleCatalog: Codable, Sendable {
           "chromiumPQMajor": 131,
           "chromiumPolicyRemovedMajor": 147,
           "firefoxPQMajor": 132
+        },
+        {
+          "id": "desktop-apps",
+          "kind": "desktopApps",
+          "title": "Desktop apps",
+          "group": "report",
+          "vendorLinks": {
+            "us.zoom.xos": "https://www.zoom.com/en/trust/security/",
+            "com.teamviewer.TeamViewer": "https://www.teamviewer.com/en-us/resources/trust-center/",
+            "tv.parsec.www": "https://parsec.app/security"
+          }
         }
       ]
     }
