@@ -403,14 +403,16 @@ struct LiveTestSection: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.openWindow) private var openWindow
     @State private var expanded = false
+    @State private var offlineExpanded = false
 
     var summary: String {
         if model.liveTesting { return "Testing…" }
         if model.liveResults.isEmpty { return "Connects without sending keys or passwords" }
-        let reached = model.liveResults.filter(\.reachedKex)
-        let pq = reached.filter(\.isPQ).count
-        let unreachable = model.liveResults.count - reached.count
-        return "\(pq) of \(reached.count) reachable hosts quantum-secure" + (unreachable > 0 ? " · \(unreachable) unreachable" : "")
+        return ProbeSummary(model.liveResults).text
+    }
+
+    var groups: ProbeGroups {
+        ProbeGroups(model.liveResults, gitHosts: model.engine.sshRule?.spec.verifyHosts ?? [])
     }
 
     var body: some View {
@@ -439,26 +441,34 @@ struct LiveTestSection: View {
                 }
             }
             if expanded {
-                ForEach(model.liveResults) { probe in
-                    ProbeLine(probe: probe) {
-                        Menu {
-                            Button("Hide from connection test") { model.hide(probe.host) }
-                            if model.isConfigHost(probe.host) {
-                                Divider()
-                                Button("Remove \(probe.host) from SSH config…") {
-                                    model.beginHostRemoval([probe.host])
-                                    openWindow(id: "review")
-                                    NSApp.activate(ignoringOtherApps: true)
-                                }
+                let groups = groups
+                VStack(alignment: .leading, spacing: 4) {
+                    group("SSH hosts", groups.sshHosts)
+                    group("Git hosts", groups.gitHosts)
+                    if let line = groups.offlineLine {
+                        Button { withAnimation(.snappy) { offlineExpanded.toggle() } } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
+                                    .rotationEffect(.degrees(offlineExpanded ? 90 : 0))
+                                Text(line).font(.caption2)
                             }
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
+                            .foregroundStyle(.secondary)
+                            .frame(minHeight: 22)
+                            .contentShape(Rectangle())
                         }
-                        .accessibilityLabel("Options for this host")
-                        .menuStyle(.borderlessButton)
-                        .menuIndicator(.hidden)
-                        .fixedSize()
-                        .help("Hide or remove this host")
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(line)
+                        .accessibilityValue(offlineExpanded ? "Expanded" : "Collapsed")
+                        .accessibilityHint("Shows the hosts the test couldn't reach")
+                        .help("Hosts the test couldn't reach. They aren't counted in the summary.")
+                        if offlineExpanded {
+                            ForEach(groups.offline) { probeLine($0) }
+                        }
+                    }
+                    if model.liveResults.contains(where: { $0.unverified == true }) {
+                        Text(ProbeResult.unverifiedNote).font(.caption2).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 2)
                     }
                 }
                 .padding(.leading, 20)
@@ -470,25 +480,94 @@ struct LiveTestSection: View {
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
     }
+
+    @ViewBuilder func group(_ title: String, _ probes: [ProbeResult]) -> some View {
+        if !probes.isEmpty {
+            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 2)
+            ForEach(probes) { probeLine($0) }
+        }
+    }
+
+    func probeLine(_ probe: ProbeResult) -> some View {
+        ProbeLine(probe: probe) {
+            Menu {
+                Button("Hide from connection test") { model.hide(probe.host) }
+                if model.isConfigHost(probe.host) {
+                    Divider()
+                    Button("Remove \(probe.host) from SSH config…") {
+                        model.beginHostRemoval([probe.host])
+                        openWindow(id: "review")
+                        NSApp.activate(ignoringOtherApps: true)
+                    }
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .accessibilityLabel("Options for \(probe.host)")
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Hide or remove this host")
+        }
+    }
 }
 
+extension ProbeResult {
+    var tint: Color {
+        switch outcome {
+        case .postQuantum: return .green
+        case .postQuantumUnverified: return .orange
+        case .classical, .classicalUnverified, .noSharedKex: return .red
+        case .offline, .skipped, .notTested: return .secondary
+        }
+    }
+}
+
+/// One host and its result in words. The full algorithm is in the tooltip. If the host and
+/// result don't fit on one line, the result moves under the host instead of truncating either.
 struct ProbeLine<Trailing: View>: View {
     let probe: ProbeResult
     @ViewBuilder var trailing: () -> Trailing
     @State private var hovering = false
     @Environment(\.accessibilityEnabled) private var accessibilityEnabled
+
+    var icon: some View {
+        Image(systemName: probe.symbol).foregroundStyle(probe.tint).font(.caption).accessibilityHidden(true)
+    }
+    var host: some View { Text(probe.host).font(.caption) }
+    var result: some View {
+        Text(probe.resultLabel).font(.caption).foregroundStyle(probe.tint)
+    }
+
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: probe.symbol)
-                .foregroundStyle(probe.isPQ ? .green : (probe.reachedKex && probe.unverified != true ? .red : .secondary))
-            Text(probe.host).font(.caption)
-            Spacer()
-            Text(probe.label)
-                .font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-            trailing().opacity(hovering || accessibilityEnabled ? 1 : 0)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                icon
+                host.fixedSize()
+                Spacer(minLength: 8)
+                result.fixedSize()
+                menu
+            }
+            HStack(alignment: .top, spacing: 6) {
+                icon
+                VStack(alignment: .leading, spacing: 1) {
+                    host.fixedSize(horizontal: false, vertical: true)
+                    result.fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                menu
+            }
         }
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
+        .help(probe.resultDetail)
+        .accessibilityElement(children: .contain)
+    }
+
+    var menu: some View {
+        trailing().opacity(hovering || accessibilityEnabled ? 1 : 0)
     }
 }
 
@@ -670,13 +749,13 @@ struct KexCell: View {
     var body: some View {
         HStack(spacing: 4) {
             if let p = probe {
-                Image(systemName: p.symbol)
-                    .foregroundStyle(p.isPQ ? .green : (p.reachedKex && p.unverified != true ? .red : .secondary))
-                Text(p.label).font(.caption.monospaced())
+                Image(systemName: p.symbol).foregroundStyle(p.tint)
+                Text(p.resultLabel).font(.caption)
             } else {
                 Text("not tested").font(.caption).foregroundStyle(.secondary)
             }
         }
+        .help(probe?.resultDetail ?? "")
     }
 }
 
