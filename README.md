@@ -59,14 +59,13 @@ swift test              # calls the real /usr/bin/ssh; offline except one localh
 ## Releasing
 
 `release.sh` builds a signed DMG, notarizes and staples the app and the DMG, writes the Sparkle feed
-`dist/appcast.xml`, and prints the SHA-256 and the `gh release create` command:
+`dist/appcast.xml`, and prints the SHA-256. `scripts/publish.sh` then creates the GitHub release and updates the Homebrew cask:
 
 ```sh
 NOTARY_PROFILE=<keychain profile> ./release.sh                            # → dist/Quantum-Guard-<version>.dmg
 NOTARY_KEY=<AuthKey.p8> NOTARY_KEY_ID=<id> NOTARY_ISSUER=<uuid> ./release.sh   # App Store Connect API key, no keychain
 SKIP_NOTARIZE=1 ./release.sh                                              # signed only, to check the layout
-gh release create v<version> dist/Quantum-Guard-<version>.dmg dist/appcast.xml
-scripts/update-cask.sh <version>                                         # points the Homebrew cask at it
+scripts/publish.sh <version> "<release notes>"                          # GitHub release + Homebrew cask
 ```
 
 Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Info.plist` first. Always upload `appcast.xml`
