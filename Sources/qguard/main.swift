@@ -21,7 +21,7 @@ Options:
   --state-dir PATH  Keep state and backups here instead of ~/Library/Application Support/PQ Guard
   --redact          Hide your Host names and the HostName, User and key lines, for bug reports
 
-Rules: ssh-kex, curl-path, git-https, remote-login, apple-tls, browsers
+Rules: ssh-kex, curl-path, git-https, remote-login, apple-tls, browsers, desktop-apps
 """
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -126,7 +126,10 @@ func icon(_ s: CheckStatus) -> String {
 
 func printCheck(_ c: CheckResult) {
     print("\(icon(c.status)) \(c.title): \(c.summary)")
-    for d in c.details { print("          \(d)") }
+    for d in c.details {
+        print("          \(d)")
+        for link in c.links ?? [] where link.detail == d { print("            Learn more: \(link.url)") }
+    }
     if c.hosts.count > 1 {
         for h in c.hosts { print("          \(h.isPQ ? "PQ " : "-- ") \(h.host): \(h.firstAlgorithm ?? "?") first") }
     }

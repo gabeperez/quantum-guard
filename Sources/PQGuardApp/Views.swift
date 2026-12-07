@@ -381,8 +381,17 @@ struct DetailsList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(check.details, id: \.self) { line in
-                Text(line).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(line).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    // Opens the vendor's page in the default browser, only on click.
+                    if let link = check.links?.first(where: { $0.detail == line }), let url = URL(string: link.url) {
+                        Spacer(minLength: 4)
+                        Button("Learn more") { NSWorkspace.shared.open(url) }
+                            .buttonStyle(.link).font(.caption)
+                            .help(link.url)
+                    }
+                }
             }
             if check.hosts.count > 1 {
                 ForEach(check.hosts) { host in

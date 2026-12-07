@@ -18,6 +18,7 @@ public final class Engine: @unchecked Sendable {
             case "sshdKexDropIn": return RemoteLoginRule(spec: spec)
             case "appleTLSFallback": return AppleTLSRule(spec: spec)
             case "browserVersions": return BrowserRule(spec: spec)
+            case "desktopApps": return DesktopAppsRule(spec: spec, chromiumPQMajor: catalog.spec("browsers")?.chromiumPQMajor)
             default: return nil  // a newer catalog than this build understands
             }
         }

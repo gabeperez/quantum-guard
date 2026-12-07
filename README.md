@@ -34,7 +34,7 @@ Nothing until you approve it. These are the only things Quantum Guard writes:
 | This Mac's SSH server | A drop-in file in `/etc/ssh/sshd_config.d/` (admin password; only if the server refuses post-quantum) | Deletes the file |
 | Apple apps and Safari | `defaults delete com.apple.network.tls AllowPQTLSFallback`, only if that switch is on in your own settings | Writes the old value back |
 
-Web browsers are report only.
+Web browsers and desktop apps are only checked. Quantum Guard changes nothing for them.
 
 For example, macOS's SSH supports `mlkem768x25519-sha256` but offers classical ECDH first
 (`/etc/ssh/crypto.conf`). The SSH fix adds this block at the end of `~/.ssh/config`:
@@ -90,6 +90,7 @@ drawn by `packaging/make_dmg_background.swift`.
 | `git-https` | `git-remote-https` links Apple's `/usr/lib/libcurl`. Fix (only after `ssh-kex`, and only for hosts where your SSH key works): `url."git@host:".insteadOf "https://host/"`. |
 | `apple-tls` | Reads `AllowPQTLSFallback` in `com.apple.network.tls` (your settings, the Mac-wide plist and managed profiles). Apple's TLS stack offers X25519MLKEM768 by default since macOS 26; this switch lets connections fall back to classical TLS. Fix: delete the key at user level. If a profile or the Mac-wide file sets it, Quantum Guard says who controls it instead. |
 | `browsers` | Report only. Chrome, Edge and Brave below Chromium 131 don't offer ML-KEM, and neither does Chromium before 147 with the `PostQuantumKeyAgreementEnabled` policy set to false. Firefox doesn't below 132, or with `security.tls.enable_kyber` off in `user.js`/`prefs.js`/`policies.json`. Browsers it can't read yet, such as Opera and Orion, are listed as not checked. |
+| `desktop-apps` | Report only. Reads files inside each app in `/Applications` and `~/Applications`, with no network access. Electron apps (Slack, Discord, VS Code): the Chromium version in `Electron Framework`, flagged below Chromium 131. Apps that bundle their own TLS or HTTP library, such as libssl or libcurl: "App-managed network", since macOS settings don't apply to them. Apps that link Apple's Network or CFNetwork framework follow the `apple-tls` setting. Other apps aren't listed. |
 | `remote-login` | If Remote Login is on, offers *only* PQ algorithms to localhost. Stock macOS sshd accepts them, so usually no change is needed. The admin-password fix (a drop-in in `/etc/ssh/sshd_config.d/`) is offered only if the server refuses PQ, such as under the FIPS profile. |
 
 Rules are data in `Sources/PQCore/RuleSpec.swift`: algorithms, hosts, lines and paths live in the
