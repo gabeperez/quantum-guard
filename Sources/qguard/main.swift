@@ -162,8 +162,11 @@ func printProbes(_ title: String, _ probes: [ProbeResult]) {
     guard !probes.isEmpty else { return }
     print(title)
     for p in probes {
-        print("  \(p.isPQ ? "PQ " : p.unverified == true ? "?? " : "-- ") \(clean(p.host).padding(toLength: 22, withPad: " ", startingAt: 0)) \(p.label)")
+        let marker = p.outcome == .postQuantum ? "PQ " : p.unverified == true ? "?? " : "-- "
+        let kex = p.kex.map { "  [\(clean($0))]" } ?? ""
+        print("  \(marker) \(clean(p.host).padding(toLength: 22, withPad: " ", startingAt: 0)) \(clean(p.resultLabel))\(kex)")
     }
+    if probes.contains(where: { $0.unverified == true }) { print("  " + ProbeResult.unverifiedNote) }
 }
 
 func fail(_ error: Error) -> Never {

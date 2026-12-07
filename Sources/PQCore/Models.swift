@@ -137,12 +137,15 @@ public struct ProbeResult: Codable, Sendable, Identifiable, Hashable {
     /// Key exchange happened, but the host key isn't in known_hosts, so it may not be the real server.
     public var unverified: Bool?
 
-    /// What to show next to the host.
-    public var label: String {
-        if let kex { return unverified == true ? "\(kex) (host key not verified)" : kex }
-        return skipped ?? error ?? "?"
+    /// Icon for the result. Words for it come from `resultLabel` (ProbeDisplay.swift).
+    public var symbol: String {
+        switch outcome {
+        case .postQuantum: return "checkmark.circle.fill"
+        case .postQuantumUnverified: return "exclamationmark.circle"
+        case .classical, .classicalUnverified, .noSharedKex: return "xmark.circle"
+        case .offline, .skipped, .notTested: return "minus.circle"
+        }
     }
-    public var symbol: String { isPQ ? "checkmark.circle.fill" : unverified == true ? "questionmark.circle" : reachedKex ? "xmark.circle" : "minus.circle" }
 }
 
 public struct AppliedRecord: Codable, Sendable {

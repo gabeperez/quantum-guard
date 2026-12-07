@@ -161,14 +161,14 @@ public struct SSHInspector: Sendable {
         let kex = Self.negotiatedKex(text)
         var error: String?
         if kex == nil {
-            if text.contains("Could not resolve hostname") { error = "Could not resolve the host name" }
-            else if text.contains("timed out") || r.timedOut { error = "Timed out" }
-            else if text.contains("Connection refused") { error = "Connection refused" }
-            else if text.contains("no matching key exchange method") { error = "No shared key exchange method" }
-            else if text.contains("No route to host") { error = "No route to host" }
+            if text.contains("Could not resolve hostname") { error = ProbeResult.Failure.unresolved }
+            else if text.contains("timed out") || r.timedOut { error = ProbeResult.Failure.timedOut }
+            else if text.contains("Connection refused") { error = ProbeResult.Failure.refused }
+            else if text.contains("no matching key exchange method") { error = ProbeResult.Failure.noSharedKex }
+            else if text.contains("No route to host") { error = ProbeResult.Failure.noRoute }
             else {
                 // ssh's own message can name the real address or HostName, so it isn't shown.
-                error = "Connection failed (exit \(r.status))"
+                error = "\(ProbeResult.Failure.failedPrefix) (exit \(r.status))"
             }
         }
         let verified = text.lineList.contains { $0.hasPrefix("debug1: Host '") && $0.contains("' is known and matches the ") }
